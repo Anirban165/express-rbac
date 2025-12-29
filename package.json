@@ -1,0 +1,37 @@
+{
+  "name": "express-rbac",
+  "version": "1.0.0",
+  "description": "Policy-based authorization middleware for Express - RBAC with ABAC conditions",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node test/index.test.js",
+    "example:basic": "node examples/basic/server.js",
+    "example:advanced": "node examples/advanced/server.js"
+  },
+  "keywords": [
+    "express",
+    "rbac",
+    "abac", 
+    "authorization",
+    "access-control",
+    "middleware",
+    "security",
+    "policy"
+  ],
+  "author": "Anirban",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anirban/express-rbac.git"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "minimatch": "^9.0.0"
+  },
+  "devDependencies": {
+    "express": "^4.18.0"
+  }
+}

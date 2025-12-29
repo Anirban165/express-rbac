@@ -1,0 +1,32 @@
+# Basic RBAC Policy Example
+# Simple role hierarchy with resource-based access control
+
+roles:
+  admin:
+    inherits: [editor]
+  
+  editor:
+    inherits: [viewer]
+  
+  viewer: {}
+
+policies:
+  # Admin: full access (highest priority)
+  - role: admin
+    resource: "*"
+    action: "*"
+    priority: 100
+
+  # Editor: read + write articles
+  - role: editor
+    resource: /api/articles/**
+    action: [read, write]
+
+  # Viewer: read-only access
+  - role: viewer
+    resource: /api/articles/**
+    action: read
+
+  - role: viewer
+    resource: /api/public/**
+    action: read

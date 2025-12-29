@@ -1,0 +1,177 @@
+# Advanced RBAC Policy Example
+# Multi-tenant SaaS with ABAC conditions
+
+roles:
+  # Super admin has all permissions
+  super_admin: {}
+  
+  # Tenant admin inherits from manager
+  tenant_admin:
+    inherits: [manager]
+  
+  # Manager inherits from member
+  manager:
+    inherits: [member]
+  
+  # Base member role
+  member: {}
+  
+  # Guest role for limited access
+  guest: {}
+
+policies:
+  # ==========================================
+  # SUPER ADMIN: Full system access
+  # ==========================================
+  - role: super_admin
+    resource: "**"
+    action: "*"
+    priority: 1000
+
+  # ==========================================
+  # TENANT ADMIN: Full access within tenant
+  # ==========================================
+  - role: tenant_admin
+    resource: /api/tenants/:tenantId/**
+    action: "*"
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+
+  # ==========================================
+  # MANAGER: Team management
+  # ==========================================
+  - role: manager
+    resource: /api/tenants/:tenantId/teams/**
+    action: [read, write, delete]
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+
+  - role: manager
+    resource: /api/tenants/:tenantId/members/**
+    action: [read, write]
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+
+  # Managers can view (not edit) billing
+  - role: manager
+    resource: /api/tenants/:tenantId/billing/**
+    action: read
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+
+  # ==========================================
+  # MEMBER: Standard access
+  # ==========================================
+  # Members can read tenant resources
+  - role: member
+    resource: /api/tenants/:tenantId/**
+    action: read
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+
+  # Members can manage own profile
+  - role: member
+    resource: /api/tenants/:tenantId/members/:memberId
+    action: [read, write]
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+      "params.memberId":
+        equals: "user.id"
+
+  # Members can manage projects they own
+  - role: member
+    resource: /api/tenants/:tenantId/projects/**
+    action: [read, write, delete]
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+      "query.ownerId":
+        equals: "user.id"
+
+  # ==========================================
+  # FEATURE FLAGS: Premium features
+  # ==========================================
+  # Only premium tenants can access analytics
+  - role: member
+    resource: /api/tenants/:tenantId/analytics/**
+    action: read
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+      "user.subscription":
+        in: [premium, enterprise]
+
+  # Enterprise-only: Advanced reports
+  - role: member
+    resource: /api/tenants/:tenantId/reports/advanced/**
+    action: read
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+      "user.subscription":
+        equals: enterprise
+
+  # ==========================================
+  # TIME-BASED: Business hours only
+  # ==========================================
+  - role: member
+    resource: /api/tenants/:tenantId/sensitive/**
+    action: [read, write]
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+      "context.hour":
+        gte: 9
+      "context.hour":
+        lt: 18
+
+  # ==========================================
+  # RATE LIMITING: Based on request count
+  # ==========================================
+  - role: member
+    resource: /api/tenants/:tenantId/exports/**
+    action: write
+    conditions:
+      "params.tenantId":
+        equals: "user.tenantId"
+      "user.dailyExports":
+        lt: 10
+
+  # ==========================================
+  # DENY RULES: Explicit denials
+  # ==========================================
+  # Block suspended users (high priority deny)
+  - role: "*"
+    resource: "**"
+    action: "*"
+    effect: deny
+    priority: 999
+    conditions:
+      "user.status":
+        equals: suspended
+
+  # Block access to deleted projects
+  - role: member
+    resource: /api/tenants/:tenantId/projects/:projectId/**
+    action: "*"
+    effect: deny
+    conditions:
+      "resource.deleted":
+        equals: true
+
+  # ==========================================
+  # GUEST: Limited public access
+  # ==========================================
+  - role: guest
+    resource: /api/public/**
+    action: read
+
+  - role: guest
+    resource: /api/tenants/:tenantId/public/**
+    action: read
